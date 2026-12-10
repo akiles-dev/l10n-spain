@@ -2,7 +2,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 
 from lxml import etree
 
@@ -10,7 +10,7 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import html2plaintext
 
-from .mrw_request import MRWRequest
+from .mrw_request import MRW_TZ, MRWRequest
 
 MRW_NATIONAL_SERVICES = [
     ("0000", "Urgente 10"),
@@ -588,4 +588,12 @@ class DeliveryCarrier(models.Model):
         delivery_state = MRW_TRACKING_STATES_MAP.get(state_code, "in_transit")
         picking.delivery_state = delivery_state
         if delivery_state == "customer_delivered":
-            picking.write({"date_delivered": tracking.get("delivery_date")})
+            # The tracking dates are Madrid time (shown as is in the history
+            # above); Odoo stores datetimes as naive UTC.
+            delivered = (
+                tracking.get("delivery_date")
+                .replace(tzinfo=MRW_TZ)
+                .astimezone(timezone.utc)
+                .replace(tzinfo=None)
+            )
+            picking.write({"date_delivered": delivered})

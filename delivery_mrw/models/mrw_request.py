@@ -4,6 +4,7 @@
 
 import logging
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from zeep import Client
 from zeep import helpers as ZeepHelpers
@@ -12,6 +13,11 @@ from zeep.plugins import HistoryPlugin
 from zeep.transports import Transport as ZeepTransport
 
 from odoo.exceptions import UserError
+
+# MRW gives dates and times in peninsular Spanish time, with no offset. Even a
+# delivery in the Canary Islands is in Madrid time: its "Publicado" timestamp
+# has the same hour and a Madrid offset.
+MRW_TZ = ZoneInfo("Europe/Madrid")
 
 _logger = logging.getLogger(__name__)
 
@@ -148,7 +154,8 @@ class MRWRequest:
                 tracking.get("FechaEntrega", False), tracking.get("HoraEntrega", False)
             )
             if not delivery_date:
-                delivery_date = datetime.now()
+                # Madrid time too, like the dates MRW gives
+                delivery_date = datetime.now(MRW_TZ).replace(tzinfo=None)
             track_dict = {
                 "state_code": tracking.get("Estado", False),
                 "description": tracking.get("EstadoDescripcion"),

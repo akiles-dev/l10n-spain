@@ -390,7 +390,10 @@ class TestDeliveryMRW(BaseCommon):
         self.assertIn("[00] Entregado", self.picking.tracking_state_history)
         self.assertEqual(self.picking.tracking_state, "[00] Entregado")
         self.assertEqual(self.picking.delivery_state, "customer_delivered")
-        self.assertEqual(self.picking.date_delivered, delivered_dt)
+        # 12:00 in Madrid (CET) is 11:00 UTC
+        self.assertEqual(
+            self.picking.date_delivered, datetime.datetime(2024, 2, 2, 11, 0)
+        )
 
     @mock.patch("odoo.addons.delivery_mrw.models.delivery_carrier.MRWRequest")
     def test_19b_mrw_tracking_delivery_state(self, mock_mrw_request):
@@ -430,7 +433,8 @@ class TestDeliveryMRW(BaseCommon):
             )
             self.assertEqual(
                 self.picking.date_delivered,
-                delivered_at if sets_date else False,
+                # 11:30 in Madrid (CEST) is 09:30 UTC
+                datetime.datetime(2024, 5, 3, 9, 30) if sets_date else False,
                 msg=description,
             )
 
