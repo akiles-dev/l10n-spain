@@ -59,6 +59,7 @@ MRW_TRACKING_STATES_MAP = {
     "00": "customer_delivered",  # Entregado
     "76": "customer_delivered",  # Retirado de MRW Point
     "08": "incident",  # Devuelto al remitente
+    "44": "canceled_shipment",  # Emisor anula la recogida
     "99": "canceled_shipment",  # Envío cancelado
 }
 

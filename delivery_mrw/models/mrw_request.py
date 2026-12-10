@@ -141,7 +141,11 @@ class MRWRequest:
             return False
         if isinstance(subscribers, dict):
             subscribers = [subscribers]
-        trackings = subscribers[0].get("SeguimientoAbonado", {}).get("Seguimiento", {})
+        # SeguimientoAbonado comes as null when MRW has no scans for the
+        # shipment yet (or any more)
+        trackings = (subscribers[0].get("SeguimientoAbonado") or {}).get(
+            "Seguimiento", {}
+        )
         if not trackings:
             return False
         if isinstance(trackings, dict):

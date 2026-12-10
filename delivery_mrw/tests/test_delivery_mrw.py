@@ -308,6 +308,15 @@ class TestDeliveryMRW(BaseCommon):
         ):
             self.assertFalse(request._process_mrw_tracking_response(response={}))
 
+    def test_11b_process_mrw_tracking_response_null_subscriber_tracking(self):
+        request = MRWRequest.__new__(MRWRequest)
+        response_payload = {"Seguimiento": {"Abonado": [{"SeguimientoAbonado": None}]}}
+        with mock.patch(
+            "odoo.addons.delivery_mrw.models.mrw_request.ZeepHelpers.serialize_object",
+            return_value=response_payload,
+        ):
+            self.assertFalse(request._process_mrw_tracking_response(response={}))
+
     @mock.patch("odoo.addons.delivery_mrw.models.delivery_carrier.MRWRequest")
     def test_12_mrw_cancel_shipment_ok(self, mock_mrw_request):
         self.picking.carrier_tracking_ref = "MRW-CANCEL-001"
@@ -404,6 +413,7 @@ class TestDeliveryMRW(BaseCommon):
             ("00", "Entregado", "customer_delivered", True),
             ("76", "Retirado de MRW Point", "customer_delivered", True),
             ("08", "Devuelto al remitente", "incident", False),
+            ("44", "Emisor anula la recogida", "canceled_shipment", False),
             ("99", "Envío cancelado", "canceled_shipment", False),
             ("79", "Paso por plataforma", "in_transit", False),
             # unknown codes are just another scan on the way
