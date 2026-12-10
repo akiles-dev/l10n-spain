@@ -119,6 +119,27 @@ class TestDeliveryMRW(BaseCommon):
                 f"failed for {street!r} + {street2!r}",
             )
 
+    def test_00_mrw_address_andorra_zip(self):
+        """Andorra goes on the national network with a "00xxx" zip"""
+        cases = [
+            ("AD500", "00500"),
+            ("ad700 ", "00700"),
+            ("AD-100", "00100"),
+            ("00200", "00200"),
+        ]
+        for zip_code, expected in cases:
+            partner = self.env["res.partner"].new(
+                {
+                    "name": "Test",
+                    "street": "Avinguda Meritxell 10",
+                    "zip": zip_code,
+                    "city": "Andorra la Vella",
+                    "country_id": self.env.ref("base.ad").id,
+                }
+            )
+            address = self.carrier_mrw.mrw_address(partner, False)
+            self.assertEqual(address["CodigoPostal"], expected, zip_code)
+
     def test_00_mrw_address_international(self):
         partner = self.env["res.partner"].new(
             {

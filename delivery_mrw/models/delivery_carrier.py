@@ -256,6 +256,16 @@ class DeliveryCarrier(models.Model):
             number = re.search(r"(?<![-\d])(\d+)-\d+", street)
         return number
 
+    def _mrw_zip(self, partner):
+        zip_code = (partner.zip or "").strip().upper()
+        if partner.country_id.code == "AD":
+            # MRW ships to Andorra on the national network. It does not know
+            # the "AD500" codes: it wants the digits with a "00" prefix.
+            match = re.fullmatch(r"AD\s*-?\s*(\d{3})", zip_code)
+            if match:
+                zip_code = "00" + match[1]
+        return zip_code
+
     def mrw_address(self, partner, international):
         # Method to get parameters CodigoTipoVia, Via, Numero, Resto from odoo
         # address. The street is split at the house number: what comes before
@@ -322,7 +332,7 @@ class DeliveryCarrier(models.Model):
             "Via": via.strip(" ,"),
             "Numero": numero,
             "Resto": resto.strip(" ,"),
-            "CodigoPostal": partner.zip or "",
+            "CodigoPostal": self._mrw_zip(partner),
             "Poblacion": partner.city or "",
         }
 
