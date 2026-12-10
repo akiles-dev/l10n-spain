@@ -389,7 +389,50 @@ class TestDeliveryMRW(BaseCommon):
         self.assertIn("[01] En reparto", self.picking.tracking_state_history)
         self.assertIn("[00] Entregado", self.picking.tracking_state_history)
         self.assertEqual(self.picking.tracking_state, "[00] Entregado")
+        self.assertEqual(self.picking.delivery_state, "customer_delivered")
         self.assertEqual(self.picking.date_delivered, delivered_dt)
+
+    @mock.patch("odoo.addons.delivery_mrw.models.delivery_carrier.MRWRequest")
+    def test_19b_mrw_tracking_delivery_state(self, mock_mrw_request):
+        """The MRW state code drives delivery_state and date_delivered"""
+        delivered_at = datetime.datetime(2024, 5, 3, 11, 30)
+        cases = [
+            # (state code, description, delivery_state, sets date_delivered)
+            ("00", "Entregado", "customer_delivered", True),
+            ("76", "Retirado de MRW Point", "customer_delivered", True),
+            ("08", "Devuelto al remitente", "incident", False),
+            ("99", "Envío cancelado", "canceled_shipment", False),
+            ("79", "Paso por plataforma", "in_transit", False),
+            # unknown codes are just another scan on the way
+            ("42", "Whatever MRW invents next", "in_transit", False),
+        ]
+        self.picking.carrier_tracking_ref = "00615F428033"
+        mock_mrw_request.return_value._get_tracking_states.return_value = {
+            "MensajeSeguimiento": "Busqueda correcta por Número de Albarán.",
+        }
+        for state_code, description, delivery_state, sets_date in cases:
+            self.picking.write({"delivery_state": False, "date_delivered": False})
+            mock_mrw_request.return_value._process_mrw_tracking_response.return_value = [  # noqa: E501
+                {
+                    "state_code": state_code,
+                    "description": description,
+                    "delivery_date": delivered_at,
+                }
+            ]
+            self.carrier_mrw.mrw_tracking_state_update(self.picking)
+            self.assertEqual(
+                self.picking.delivery_state, delivery_state, msg=description
+            )
+            self.assertEqual(
+                self.picking.tracking_state,
+                f"[{state_code}] {description}",
+                msg=description,
+            )
+            self.assertEqual(
+                self.picking.date_delivered,
+                delivered_at if sets_date else False,
+                msg=description,
+            )
 
     def test_20_action_get_manifest(self):
         action = self.carrier_mrw.action_get_manifest()
